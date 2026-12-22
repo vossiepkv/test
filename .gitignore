@@ -10,3 +10,5 @@ Drafts/
 .env
 .env.*
 .iris-lock
+__pycache__/
+*.pyc

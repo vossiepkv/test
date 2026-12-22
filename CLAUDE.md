@@ -1,0 +1,12 @@
+# Rules for Claude Code in this project
+- Work only inside this folder. Keep changes small and focused on the task.
+- Test commands: python scripts/wiki_tool.py lint and python -m pytest test_fm.py. Run both before you finish, each as its own command, and keep going until they pass.
+- Add or update a test that covers the change itself, not just the easy case.
+- Never weaken, skip or delete a test, lint or audit check to make it pass. If a check looks wrong, stop and say why.
+- Use well-known libraries (like PyYAML) instead of writing your own parsers. Don't install new packages: if you need one, stop and ask.
+- When tests pass, commit to the current branch with a clear message. Then push it with git push -u origin <branch name>, and if it has no pull request yet (check with gh pr view), open one with gh pr create --draft --fill.
+- Never merge, force-push, push to main or switch to main.
+- Never read or print .env files, keys or tokens. If the task needs a secret, stop and ask.
+- If the task is unclear in a way that changes what you'd build, stop before editing anything. End with a section headed QUESTIONS, numbered.
+- If it's a small detail, like a name or a colour, make a sensible choice, finish the job and list it under NOTES.
+- Finish with: files changed, test result, pull request link, QUESTIONS, NOTES.
