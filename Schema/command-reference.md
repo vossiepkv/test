@@ -61,6 +61,9 @@ python3 scripts/wiki_tool.py lint
 - `source_count` matches `sources` array length
 - Source links point to existing files
 
+**Flags**:
+- `--count`: Also print how many notes were checked
+
 **Exit**: 0 if all pass, 1 if errors found
 
 ---
