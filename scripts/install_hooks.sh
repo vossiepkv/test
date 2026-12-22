@@ -19,10 +19,12 @@ set -e
 
 echo "Running pre-commit checks..."
 
+VAULT_ROOT="$(git rev-parse --show-toplevel)"
+
 # Run wiki_tool.py checks
-python3 "$VAULT_ROOT/scripts/wiki_tool.py build
-python3 "$VAULT_ROOT/scripts/wiki_tool.py lint
-python3 "$VAULT_ROOT/scripts/wiki_tool.py source-lint
+python3 "$VAULT_ROOT/scripts/wiki_tool.py" build
+python3 "$VAULT_ROOT/scripts/wiki_tool.py" lint
+python3 "$VAULT_ROOT/scripts/wiki_tool.py" source-lint
 
 echo "✓ Pre-commit checks passed!"
 EOF
