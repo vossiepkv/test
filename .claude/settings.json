@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(*)",
+      "Bash(git add *)", "Bash(git commit *)", "Bash(git push -u origin iris/*)",
+      "Bash(gh pr create --draft *)", "Bash(gh pr view *)",
+      "Bash(python scripts/wiki_tool.py *)", "Bash(python -m pytest *)",
+      "PowerShell(git add *)", "PowerShell(git commit *)", "PowerShell(git push -u origin iris/*)",
+      "PowerShell(gh pr create --draft *)", "PowerShell(gh pr view *)",
+      "PowerShell(python scripts/wiki_tool.py *)", "PowerShell(python -m pytest *)"
+    ],
+    "deny": [
+      "Bash(git push *--force*)", "Bash(git push * -f*)", "Bash(git push *:*)", "Bash(git push *+*)", "Bash(git push * main)",
+      "Bash(git merge *)", "Bash(git reset *)", "Bash(gh pr merge *)", "Bash(gh api *)", "Bash(rm *)", "Bash(curl *)",
+      "PowerShell(git push *--force*)", "PowerShell(git push * -f*)", "PowerShell(git push *:*)", "PowerShell(git push *+*)", "PowerShell(git push * main)",
+      "PowerShell(git merge *)", "PowerShell(git reset *)", "PowerShell(gh pr merge *)", "PowerShell(gh api *)",
+      "PowerShell(Remove-Item *)", "PowerShell(Invoke-WebRequest *)", "PowerShell(Invoke-RestMethod *)",
+      "Read(**/.env)", "Read(**/.env.*)", "Read(**/*.pem)", "Read(**/*.key)",
+      "Edit(.claude/**)"
+    ]
+  }
+}
