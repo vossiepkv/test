@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 LLM Wiki Tool - Deterministic tooling for the LLM Wiki system.
-Uses only Python standard library.
+Requires PyYAML (pip install pyyaml); otherwise standard library only.
 
 Commands:
 - doctor: non-mutating health check
@@ -23,6 +23,8 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+
+import yaml
 
 # Get vault root
 VAULT_ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +58,21 @@ SOURCE_REQUIRED_FIELDS = {"Title", "Author", "Reference", "ContentType", "Create
 # Required fields for compiled notes
 COMPILED_REQUIRED_FIELDS = {"tags", "topics", "status", "created", "updated", "sources", "source_count", "aliases"}
 
+# Frontmatter fields that always hold a list of strings
+LIST_FIELDS = {"tags", "topics", "sources", "aliases", "ContentType"}
+
+# Frontmatter block: "---" on the first line through the next "---" line
+FRONTMATTER_RE = re.compile(r"\A---[ \t]*\n(.*?)^---[ \t]*$", re.DOTALL | re.MULTILINE)
+
+
+class FrontmatterLoader(yaml.SafeLoader):
+    """SafeLoader that keeps dates as strings, so they can be written to JSON."""
+
+    yaml_implicit_resolvers = {
+        first_char: [r for r in resolvers if r[0] != "tag:yaml.org,2002:timestamp"]
+        for first_char, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
 
 def log(message, level="info"):
     """Print to stdout."""
@@ -82,89 +99,35 @@ def ensure_folder(folder):
 
 
 def read_yaml_frontmatter(filepath):
-    """Read YAML frontmatter from a markdown file."""
-    with open(filepath, "r", encoding="utf-8") as f:
-        content = f.read()
-    
-    # Find frontmatter boundaries
-    start = content.find("---")
-    if start == -1:
+    """Read YAML frontmatter from a markdown file.
+
+    Returns {} if the file does not start with a frontmatter block.
+    Exits with an error naming the file if the block is not valid YAML.
+    """
+    with open(filepath, "r", encoding="utf-8-sig") as f:
+        match = FRONTMATTER_RE.match(f.read())
+    if not match:
         return {}
-    
-    start += 3  # Skip "---"
-    end = content.find("---", start)
-    if end == -1:
+
+    try:
+        frontmatter = yaml.load(match.group(1), Loader=FrontmatterLoader)
+    except yaml.YAMLError as e:
+        die(f"{filepath}: invalid YAML frontmatter: {e}")
+
+    if not isinstance(frontmatter, dict):
         return {}
-    
-    frontmatter_str = content[start:end]
-    
-    # Parse frontmatter line by line
-    frontmatter = {}
-    lines = frontmatter_str.split("\n")
-    
-    for line in lines:
-        line = line.strip()
-        
-        # Skip empty lines
-        if not line:
-            continue
-        
-        # Skip comments
-        if line.startswith("#"):
-            continue
-        
-        # Parse key: value
-        if ":" in line:
-            key, _, value = line.partition(":")
-            key = key.strip()
-            value = value.strip()
-            
-            # Handle multi-line arrays (like tags:, topics:, sources:, etc.)
-            if key == "tags" or key == "topics" or key == "sources" or key == "aliases" or key == "ContentType":
-                # Check if this line ends the array
-                if value.startswith("[") and value.endswith("]"):
-                    inner = value[1:-1].strip()
-                    if inner:
-                        frontmatter[key] = [x.strip().strip('"').strip("'") for x in inner.split(",")]
-                    else:
-                        frontmatter[key] = []
-                    continue
-                # Check if next line is array item (indented with "- ")
-                elif value == "":
-                    frontmatter[key] = []
-                    # Check if next line is array item
-                    for next_line in lines[lines.index(line) + 1:]:
-                        next_stripped = next_line.strip()
-                        if next_stripped.startswith("-"):
-                            frontmatter[key].append(next_stripped[1:].strip().strip('"').strip("'"))
-                        else:
-                            break
-                    continue
-                else:
-                    continue
-            
-            # Remove quotes for simple values
-            if value.startswith('"') and value.endswith('"'):
-                value = value[1:-1]
-            elif value.startswith("'") and value.endswith("'"):
-                value = value[1:-1]
-            
-            # Handle arrays in single line
-            if value.startswith("[") and value.endswith("]"):
-                inner = value[1:-1].strip()
-                if inner:
-                    frontmatter[key] = [x.strip().strip('"').strip("'") for x in inner.split(",")]
-                else:
-                    frontmatter[key] = []
-            elif value.isdigit():
-                frontmatter[key] = int(value)
-            elif value.lower() == "true":
-                frontmatter[key] = True
-            elif value.lower() == "false":
-                frontmatter[key] = False
-            else:
-                frontmatter[key] = value
-    
+
+    # Callers iterate list fields and expect strings elsewhere, never None
+    for key, value in frontmatter.items():
+        if key in LIST_FIELDS:
+            if value is None:
+                value = []
+            elif not isinstance(value, list):
+                value = [value]
+            frontmatter[key] = [str(item) for item in value]
+        elif value is None:
+            frontmatter[key] = ""
+
     return frontmatter
 
 
@@ -659,6 +622,9 @@ def log_entry():
 
 
 def main():
+    # Piped output on Windows defaults to cp1252, which cannot print "✓"
+    sys.stdout.reconfigure(encoding="utf-8")
+
     parser = argparse.ArgumentParser(description="LLM Wiki Tool")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
     
