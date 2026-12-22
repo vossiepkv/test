@@ -14,6 +14,9 @@ Commands:
 - source-coverage: show which Raw sources are covered
 - search-catalog --query "text": search compiled Wiki notes
 - log --title "title" --details "details": append entry to Wiki/log.md
+
+Options:
+- --version: print the version number and exit
 """
 
 import argparse
@@ -25,6 +28,8 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
+
+__version__ = "0.1.0"
 
 # Get vault root
 VAULT_ROOT = Path(__file__).resolve().parent.parent
@@ -626,6 +631,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(description="LLM Wiki Tool")
+    parser.add_argument("--version", action="version", version=__version__)
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
     
     # doctor
