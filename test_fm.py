@@ -1,5 +1,7 @@
-"""Tests for front matter reading and lint output in scripts/wiki_tool.py."""
+"""Tests for scripts/wiki_tool.py and the pre-commit hook that runs it."""
 import io
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -8,7 +10,9 @@ import pytest
 from scripts import wiki_tool
 from scripts.wiki_tool import read_yaml_frontmatter
 
-FIXTURES = Path(__file__).resolve().parent / "tests" / "fixtures"
+ROOT = Path(__file__).resolve().parent
+FIXTURES = ROOT / "tests" / "fixtures"
+HOOK = ROOT / ".githooks" / "pre-commit"
 
 
 def test_normal_frontmatter():
@@ -60,3 +64,75 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
 
     stdout.flush()
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
+
+
+def run_pre_commit(tmp_path, python3_exit, python_exit):
+    """Run the hook through git with stand-in python3 and python commands.
+
+    Returns the finished process and the wiki_tool.py calls, as "<python> <command>".
+    """
+    # A space in the path checks that the hook quotes it
+    repo = tmp_path / "my vault"
+    hooks = repo / ".githooks"
+    hooks.mkdir(parents=True)
+    hook = hooks / "pre-commit"
+    hook.write_bytes(HOOK.read_bytes())
+    hook.chmod(0o755)
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    calls = tmp_path / "calls.txt"
+    for name, code in (("python3", python3_exit), ("python", python_exit)):
+        stub = bin_dir / name
+        stub.write_text(
+            "#!/bin/sh\n"
+            f'[ "$1" = "-c" ] || echo "{name}|$1|$2" >> "$CALLS"\n'
+            f"exit {code}\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        stub.chmod(0o755)
+
+    # Drop GIT_* so the tests use the temporary repo even when run from a git hook
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["PATH"] = str(bin_dir) + os.pathsep + env["PATH"]
+    env["CALLS"] = calls.as_posix()
+    subprocess.run(["git", "init", "-q", str(repo)], env=env, check=True)
+    result = subprocess.run(
+        ["git", "-c", "core.hooksPath=.githooks", "hook", "run", "pre-commit"],
+        cwd=repo, env=env, capture_output=True, encoding="utf-8",
+    )
+
+    lines = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
+    commands = []
+    for line in lines:
+        name, script, command = line.split("|")
+        assert Path(script).resolve() == (repo / "scripts" / "wiki_tool.py").resolve()
+        commands.append(f"{name} {command}")
+    return result, commands
+
+
+# 127: command not found. 49: the Windows Store shortcut with no Python behind it.
+@pytest.mark.parametrize(
+    "python3_exit, expected",
+    [(0, "python3"), (127, "python"), (49, "python")],
+)
+def test_pre_commit_picks_a_working_python(tmp_path, python3_exit, expected):
+    result, commands = run_pre_commit(tmp_path, python3_exit, python_exit=0)
+
+    assert result.returncode == 0, result.stderr
+    assert commands == [f"{expected} build", f"{expected} lint", f"{expected} source-lint"]
+
+
+def test_pre_commit_fails_when_no_python_works(tmp_path):
+    result, commands = run_pre_commit(tmp_path, python3_exit=127, python_exit=127)
+
+    assert result.returncode != 0
+    assert "neither python3 nor python works" in result.stderr
+    assert commands == []
+
+
+def test_install_script_writes_the_same_pre_commit_hook():
+    installer = (ROOT / "scripts" / "install_hooks.sh").read_text(encoding="utf-8")
+    embedded = installer.split("<< 'EOF'\n")[1].split("\nEOF\n")[0] + "\n"
+    assert embedded == HOOK.read_text(encoding="utf-8")

@@ -6,9 +6,22 @@ set -e
 
 echo "Running pre-commit checks..."
 
+VAULT_ROOT="$(git rev-parse --show-toplevel)"
+
+# Use python3, or python if python3 isn't available. Run each one rather than
+# just looking it up: on Windows, python3 can be a Store shortcut that only fails.
+if python3 -c "" >/dev/null 2>&1; then
+    PYTHON=python3
+elif python -c "" >/dev/null 2>&1; then
+    PYTHON=python
+else
+    echo "ERROR: pre-commit needs Python, but neither python3 nor python works." >&2
+    exit 1
+fi
+
 # Run wiki_tool.py checks
-python3 "$VAULT_ROOT/scripts/wiki_tool.py build
-python3 "$VAULT_ROOT/scripts/wiki_tool.py lint
-python3 "$VAULT_ROOT/scripts/wiki_tool.py source-lint
+"$PYTHON" "$VAULT_ROOT/scripts/wiki_tool.py" build
+"$PYTHON" "$VAULT_ROOT/scripts/wiki_tool.py" lint
+"$PYTHON" "$VAULT_ROOT/scripts/wiki_tool.py" source-lint
 
 echo "✓ Pre-commit checks passed!"
