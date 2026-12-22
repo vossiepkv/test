@@ -66,6 +66,67 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
 
 
+VALID_NOTE = """---
+tags: [topic]
+topics: []
+status: draft
+created: 2024-01-15
+updated: 2024-01-15
+sources: []
+source_count: 0
+aliases: []
+---
+"""
+
+
+def run_lint(vault, monkeypatch, notes, *options):
+    """Run lint through main() on a temporary vault holding the given notes."""
+    for path, text in notes.items():
+        note = vault / "Wiki" / path
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(wiki_tool, "VAULT_ROOT", vault)
+    monkeypatch.setattr(wiki_tool, "WIKI_ROOT", vault / "Wiki")
+    monkeypatch.setattr(sys, "argv", ["wiki_tool.py", "lint", *options])
+    wiki_tool.main()
+
+
+# Notes in more than one folder, plus a file lint does not check
+SEVERAL_NOTES = {
+    "Topics/a.md": VALID_NOTE,
+    "Topics/b.md": VALID_NOTE,
+    "Logs/c.md": VALID_NOTE,
+    "index.md": "# Index\n",
+}
+
+
+@pytest.mark.parametrize("notes, expected", [({}, 0), (SEVERAL_NOTES, 3)])
+def test_lint_count_prints_notes_checked(tmp_path, monkeypatch, capsys, notes, expected):
+    run_lint(tmp_path, monkeypatch, notes, "--count")
+
+    lines = capsys.readouterr().out.splitlines()
+    assert f"Notes checked: {expected}" in lines
+    assert "✓ All compiled Wiki notes passed lint!" in lines
+
+
+def test_lint_count_includes_failing_notes_and_still_fails(tmp_path, monkeypatch, capsys):
+    notes = {"Topics/good.md": VALID_NOTE, "Concepts/bad.md": "no frontmatter\n"}
+
+    with pytest.raises(SystemExit) as exit_info:
+        run_lint(tmp_path, monkeypatch, notes, "--count")
+
+    assert exit_info.value.code == 1
+    output = capsys.readouterr()
+    assert "Notes checked: 2" in output.out.splitlines()
+    assert "bad.md" in output.err
+
+
+def test_lint_without_count_does_not_print_it(tmp_path, monkeypatch, capsys):
+    run_lint(tmp_path, monkeypatch, SEVERAL_NOTES)
+
+    assert "Notes checked" not in capsys.readouterr().out
+
+
 def run_pre_commit(tmp_path, python3_exit, python_exit):
     """Run the hook through git with stand-in python3 and python commands.
 
