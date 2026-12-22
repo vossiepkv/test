@@ -172,6 +172,38 @@ python3 scripts/wiki_tool.py log --title "ingest-why-llm-wiki" --details "Added 
 
 ---
 
+### export
+
+Export compiled Wiki notes to one JSON file.
+
+```bash
+python3 scripts/wiki_tool.py export
+python3 scripts/wiki_tool.py export --output path/to/file.json
+```
+
+**Purpose**: Give other programs the full notes, both metadata and text.
+
+**Includes**: Notes in `Wiki/` (Topics, Concepts, Entities, Projects, Logs). Raw sources and generated `index.md` files are left out, but source paths still appear in each note's metadata.
+
+**Flags**:
+- `--output`: File to write, replaced if it exists (default: `exports/wiki.json`, ignored by git)
+
+**Format**:
+```json
+{
+  "notes": [
+    {
+      "path": "Wiki/Topics/example.md",
+      "title": "Example",
+      "metadata": {"tags": ["topic"], "status": "seed"},
+      "content": "# Example\n\nNote text in Markdown."
+    }
+  ]
+}
+```
+
+---
+
 ## Maintenance Gate
 
 Before every meaningful commit, run:
@@ -236,4 +268,5 @@ bash scripts/install_hooks.sh
 | Validate sources | `source-lint` |
 | Search notes | `search-catalog --query "text"` |
 | Add log entry | `log --title "X" --details "Y"` |
+| Export notes to JSON | `export` |
 | Full maintenance | Run all commands in maintenance gate |

@@ -6,6 +6,7 @@
 Raw/Files/*
 !Raw/Files/.gitkeep
 Drafts/
+exports/
 
 .env
 .env.*
