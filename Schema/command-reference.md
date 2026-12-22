@@ -61,6 +61,9 @@ python3 scripts/wiki_tool.py lint
 - `source_count` matches `sources` array length
 - Source links point to existing files
 
+**Flags**:
+- `--quiet` - Only print errors (to stderr); print nothing if all pass
+
 **Exit**: 0 if all pass, 1 if errors found
 
 ---

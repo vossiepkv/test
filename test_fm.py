@@ -66,6 +66,46 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
 
 
+def run_lint_quiet(vault, monkeypatch):
+    """Run "lint --quiet" on a temporary vault, with a stdout main() can reconfigure."""
+    output = io.BytesIO()
+    stdout = io.TextIOWrapper(output, encoding="utf-8")
+    monkeypatch.setattr(wiki_tool, "VAULT_ROOT", vault)
+    monkeypatch.setattr(wiki_tool, "WIKI_ROOT", vault / "Wiki")
+    monkeypatch.setattr(sys, "argv", ["wiki_tool.py", "lint", "--quiet"])
+    monkeypatch.setattr(sys, "stdout", stdout)
+
+    code = 0
+    try:
+        wiki_tool.main()
+    except SystemExit as e:
+        code = e.code
+    stdout.flush()
+    return code, output.getvalue().decode("utf-8")
+
+
+def test_lint_quiet_prints_nothing_on_success(tmp_path, monkeypatch, capsys):
+    code, out = run_lint_quiet(tmp_path, monkeypatch)
+
+    assert code == 0
+    assert out == ""
+    assert capsys.readouterr().err == ""
+
+
+def test_lint_quiet_still_fails_and_reports_errors(tmp_path, monkeypatch, capsys):
+    topics = tmp_path / "Wiki" / "Topics"
+    topics.mkdir(parents=True)
+    (topics / "bad.md").write_text("---\ntags: nonsense\n---\n", encoding="utf-8")
+
+    code, out = run_lint_quiet(tmp_path, monkeypatch)
+
+    assert code == 1
+    assert out == ""
+    err = capsys.readouterr().err
+    assert "bad.md: missing required field 'status'" in err
+    assert "bad.md: invalid tag(s)" in err
+
+
 def run_pre_commit(tmp_path, python3_exit, python_exit):
     """Run the hook through git with stand-in python3 and python commands.
 
