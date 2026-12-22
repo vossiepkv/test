@@ -1,5 +1,6 @@
-"""Tests for front matter reading and lint output in scripts/wiki_tool.py."""
+"""Tests for scripts/wiki_tool.py and the README that documents it."""
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -60,3 +61,16 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
 
     stdout.flush()
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
+
+
+def test_readme_lists_every_command_and_how_to_run_checks(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["wiki_tool.py", "--help"])
+    with pytest.raises(SystemExit):
+        wiki_tool.main()
+    commands = re.search(r"\{([a-z,-]+)\}", capsys.readouterr().out).group(1).split(",")
+
+    readme = (Path(__file__).resolve().parent / "README.md").read_text(encoding="utf-8")
+
+    assert re.findall(r"^\| `([a-z-]+)` \|", readme, re.MULTILINE) == commands
+    assert "\npython scripts/wiki_tool.py lint\n" in readme
+    assert "\npython -m pytest test_fm.py\n" in readme
