@@ -230,6 +230,7 @@ bash scripts/install_hooks.sh
 
 | Goal | Command |
 |------|---------|
+| Print the version number | `--version` |
 | Health check | `doctor` |
 | Generate indexes | `build` |
 | Validate Wiki notes | `lint` |

@@ -66,6 +66,18 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
 
 
+def test_version_option_prints_only_the_version():
+    # Run as a script, the way users call it, with no command given
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "wiki_tool.py"), "--version"],
+        capture_output=True, encoding="utf-8",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == wiki_tool.__version__
+    assert result.stderr == ""
+
+
 def run_pre_commit(tmp_path, python3_exit, python_exit):
     """Run the hook through git with stand-in python3 and python commands.
 
