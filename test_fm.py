@@ -66,6 +66,76 @@ def test_lint_prints_success_when_output_is_cp1252(tmp_path, monkeypatch):
     assert "✓ All compiled Wiki notes passed lint!" in output.getvalue().decode("utf-8")
 
 
+VALID_NOTE = """---
+tags: [topic]
+topics: []
+status: draft
+created: 2024-01-15
+updated: 2024-01-15
+sources: []
+source_count: 0
+aliases: []
+---
+"""
+
+
+def run_lint(vault, monkeypatch, notes, *options):
+    """Run lint from the command line on a temporary vault holding the given notes."""
+    for path, text in notes.items():
+        note = vault / "Wiki" / path
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(wiki_tool, "VAULT_ROOT", vault)
+    monkeypatch.setattr(wiki_tool, "WIKI_ROOT", vault / "Wiki")
+    monkeypatch.setattr(sys, "argv", ["wiki_tool.py", "lint", *options])
+    # main() reconfigures stdout, so give it one that supports that
+    output = io.BytesIO()
+    stdout = io.TextIOWrapper(output, encoding="utf-8")
+    monkeypatch.setattr(sys, "stdout", stdout)
+    try:
+        wiki_tool.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    stdout.flush()
+    return code, output.getvalue().decode("utf-8").splitlines()
+
+
+def test_lint_count_adds_up_notes_across_folders(tmp_path, monkeypatch):
+    notes = {
+        "Topics/a.md": VALID_NOTE,
+        "Topics/b.md": VALID_NOTE,
+        "Logs/c.md": VALID_NOTE,
+        "outside.md": VALID_NOTE,  # not in a note folder, so lint does not check it
+    }
+    code, lines = run_lint(tmp_path, monkeypatch, notes, "--count")
+
+    assert code == 0
+    assert "Notes checked: 3" in lines
+
+
+def test_lint_count_is_zero_without_notes(tmp_path, monkeypatch):
+    code, lines = run_lint(tmp_path, monkeypatch, {}, "--count")
+
+    assert code == 0
+    assert "Notes checked: 0" in lines
+
+
+def test_lint_count_is_printed_when_lint_fails(tmp_path, monkeypatch):
+    notes = {"Topics/good.md": VALID_NOTE, "Concepts/bad.md": "no frontmatter\n"}
+    code, lines = run_lint(tmp_path, monkeypatch, notes, "--count")
+
+    assert code == 1
+    assert "Notes checked: 2" in lines
+
+
+def test_lint_without_count_does_not_print_it(tmp_path, monkeypatch):
+    code, lines = run_lint(tmp_path, monkeypatch, {"Topics/a.md": VALID_NOTE})
+
+    assert code == 0
+    assert not any("Notes checked" in line for line in lines)
+
+
 def run_pre_commit(tmp_path, python3_exit, python_exit):
     """Run the hook through git with stand-in python3 and python commands.
 

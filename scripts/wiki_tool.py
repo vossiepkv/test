@@ -318,12 +318,16 @@ def build():
     log("\n✓ Build complete!")
 
 
-def lint():
-    """Validate compiled Wiki note frontmatter."""
+def lint(show_count=False):
+    """Validate compiled Wiki note frontmatter.
+
+    With show_count, also print how many notes were checked, even if lint fails.
+    """
     log("Running lint on compiled Wiki notes...\n")
-    
+
     errors = []
     warnings = []
+    checked = 0
     
     wiki_folders = [
         ("Topics", WIKI_ROOT / "Topics"),
@@ -338,7 +342,8 @@ def lint():
             for filepath in list_files(folder):
                 frontmatter = read_yaml_frontmatter(filepath)
                 filename = filepath.relative_to(VAULT_ROOT)
-                
+                checked += 1
+
                 # Check required fields
                 for field in COMPILED_REQUIRED_FIELDS:
                     if field not in frontmatter:
@@ -365,6 +370,9 @@ def lint():
                         if not src_path.exists():
                             errors.append(f"{filename}: source '{src}' does not exist")
     
+    if show_count:
+        log(f"Notes checked: {checked}")
+
     if errors:
         for err in errors:
             error(err)
@@ -635,7 +643,8 @@ def main():
     subparsers.add_parser("build", help="Generate catalog and indexes")
     
     # lint
-    subparsers.add_parser("lint", help="Validate Wiki note frontmatter")
+    lint_parser = subparsers.add_parser("lint", help="Validate Wiki note frontmatter")
+    lint_parser.add_argument("--count", action="store_true", help="Print how many notes were checked")
     
     # source-scan
     scan_parser = subparsers.add_parser("source-scan", help="List and scan sources")
@@ -667,7 +676,7 @@ def main():
     elif args.command == "build":
         build()
     elif args.command == "lint":
-        lint()
+        lint(show_count=args.count)
     elif args.command == "source-scan":
         source_scan()
     elif args.command == "source-lint":
