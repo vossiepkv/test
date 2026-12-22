@@ -7,6 +7,7 @@ Commands:
 - doctor: non-mutating health check
 - build: generate catalog.jsonl, index.md, and per-folder index files
 - lint: validate compiled Wiki note frontmatter
+- lint --quiet: same, but only print errors
 - source-scan: list Raw sources and optionally update source manifest
 - source-scan --update --accept-covered: update manifest after Wiki notes cover sources
 - source-lint: validate source frontmatter and coverage state
@@ -318,9 +319,13 @@ def build():
     log("\n✓ Build complete!")
 
 
-def lint():
-    """Validate compiled Wiki note frontmatter."""
-    log("Running lint on compiled Wiki notes...\n")
+def lint(quiet=False):
+    """Validate compiled Wiki note frontmatter.
+
+    With quiet, print nothing on success. Errors still go to stderr.
+    """
+    if not quiet:
+        log("Running lint on compiled Wiki notes...\n")
     
     errors = []
     warnings = []
@@ -370,7 +375,8 @@ def lint():
             error(err)
         die("Lint failed. Fix errors and run again.")
     
-    log("✓ All compiled Wiki notes passed lint!")
+    if not quiet:
+        log("✓ All compiled Wiki notes passed lint!")
 
 
 def source_scan():
@@ -635,7 +641,8 @@ def main():
     subparsers.add_parser("build", help="Generate catalog and indexes")
     
     # lint
-    subparsers.add_parser("lint", help="Validate Wiki note frontmatter")
+    lint_parser = subparsers.add_parser("lint", help="Validate Wiki note frontmatter")
+    lint_parser.add_argument("--quiet", action="store_true", help="Only print errors")
     
     # source-scan
     scan_parser = subparsers.add_parser("source-scan", help="List and scan sources")
@@ -667,7 +674,7 @@ def main():
     elif args.command == "build":
         build()
     elif args.command == "lint":
-        lint()
+        lint(quiet=args.quiet)
     elif args.command == "source-scan":
         source_scan()
     elif args.command == "source-lint":
