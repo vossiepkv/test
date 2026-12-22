@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# LLM Wiki Pre-commit Hook
+# Runs build, lint, and source-lint before committing
+
+set -e
+
+echo "Running pre-commit checks..."
+
+# Run wiki_tool.py checks
+python3 "$VAULT_ROOT/scripts/wiki_tool.py build
+python3 "$VAULT_ROOT/scripts/wiki_tool.py lint
+python3 "$VAULT_ROOT/scripts/wiki_tool.py source-lint
+
+echo "✓ Pre-commit checks passed!"
