@@ -132,6 +132,11 @@ def test_pre_commit_fails_when_no_python_works(tmp_path):
     assert commands == []
 
 
+def test_readme_says_what_the_repo_is_for():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "This repo is for testing Iris." in readme.splitlines()
+
+
 def test_install_script_writes_the_same_pre_commit_hook():
     installer = (ROOT / "scripts" / "install_hooks.sh").read_text(encoding="utf-8")
     embedded = installer.split("<< 'EOF'\n")[1].split("\nEOF\n")[0] + "\n"
