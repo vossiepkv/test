@@ -136,3 +136,8 @@ def test_install_script_writes_the_same_pre_commit_hook():
     installer = (ROOT / "scripts" / "install_hooks.sh").read_text(encoding="utf-8")
     embedded = installer.split("<< 'EOF'\n")[1].split("\nEOF\n")[0] + "\n"
     assert embedded == HOOK.read_text(encoding="utf-8")
+
+
+def test_readme_says_the_repo_is_for_testing_iris():
+    lines = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    assert "This repo is for testing Iris." in lines
